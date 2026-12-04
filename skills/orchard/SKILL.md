@@ -1,6 +1,6 @@
 ---
 name: orchard
-description: Connect to the CMU ORCHARD GPU cluster (Google Cloud, reached with gcloud compute ssh through IAP) and run this project's Slurm jobs there (gcloud setup check, connection, git sync, partitions, sbatch patterns, monitoring). Use before running or inspecting anything on ORCHARD.
+description: Connect to the CMU ORCHARD GPU cluster (Google Cloud, reached with gcloud compute ssh through IAP) and run this project's Slurm jobs there (gcloud setup check, connection, git sync, hardware and filesystems, partitions, sbatch patterns, monitoring). Use before running or inspecting anything on ORCHARD.
 ---
 
 # Running on ORCHARD
@@ -8,9 +8,9 @@ description: Connect to the CMU ORCHARD GPU cluster (Google Cloud, reached with 
 ORCHARD is CMU's Slurm GPU cluster on Google Cloud (project `cmu-gpu-cloud`). There is no plain `ssh` host: you reach the login node through `gcloud compute ssh` over an IAP tunnel. Once connected it's an ordinary Slurm cluster. Documentation: https://cmu-enterprise.atlassian.net/wiki/spaces/ORCHARD/overview (requires a CMU login, so you may not be able to fetch it; ask the user when you need something from it).
 
 <!-- orchard-setup:start -->
-> **Cluster details not confirmed yet.** The partitions, limits and paths in [Partitions and resources](#partitions-and-resources) are placeholders until they're confirmed for this user. On the first connection:
+> **Cluster details not confirmed yet.** The partitions and limits in [Partitions and resources](#partitions-and-resources) are placeholders until they're confirmed for this user. On the first connection:
 >
-> 1. Collect what the user can use (see the commands in that section): partitions, their time limits and GPU types, the user's accounts and QOS, and where home and scratch storage live.
+> 1. Collect what the user can use (see the commands in that section): partitions, their time limits and GPU types, the user's accounts and QOS, and which `/project` directory they use (`flame` or `community`; see [Hardware and storage](#hardware-and-storage)).
 > 2. Show the user a summary and ask permission to update this skill. With permission, replace the placeholder section with the confirmed details, and delete this note (everything from `orchard-setup:start` to `orchard-setup:end`).
 <!-- orchard-setup:end -->
 
@@ -55,6 +55,23 @@ These are the same rules as on wright (also in the `wright` skill).
 3. Make code changes locally, smoke test locally, commit (with the prefix CLAUDE.md specifies), push, then `git pull --ff-only` on ORCHARD. Never edit code directly on ORCHARD.
 4. Tell the user about any branch on ORCHARD or GitHub that isn't present locally.
 
+## Hardware and storage
+
+From the ORCHARD documentation ([overview](https://cmu-enterprise.atlassian.net/wiki/spaces/ORCHARD/overview), [filesystems](https://cmu-enterprise.atlassian.net/wiki/spaces/ORCHARD/pages/3657531485/Filesystems+on+the+ORCHARD+Cluster)).
+
+Every compute node: 8 x NVIDIA H100 80GB HBM3, 208 CPU cores (Intel Xeon Platinum 8481C, x86_64), 1842 GB RAM, Google IPU Fabric interconnect (200 Gbps+), Ubuntu 24.04, Slurm.
+
+| Path | Size / quota | Visible from | Notes |
+|---|---|---|---|
+| `/home` (`~`) | 25 GB hard quota | login + compute | Code, envs, small files. Keep datasets and checkpoints elsewhere. |
+| `/tmp` | 6 TB local SSD per node | compute only | Fastest IO. Scratch for running jobs: stage data in at job start and copy results out before the job ends. |
+| `/project/flame` | 30 TB shared by FLAME members; 100 GB guaranteed per user | login + compute | Users over 100 GB may have files deleted every Monday. |
+| `/project/community` | 10 TB shared by the community partitions | login + compute | **Wiped completely every two weeks** (schedule on the ORCHARD wiki). Never the only copy of anything. |
+| Google Cloud bucket | unlimited (paid), 5 TB max per file | login + compute, by bucket identifier | Provisioned per user; costs billed to an Oracle string. Ask the user before writing to one. |
+
+- Which `/project` directory applies depends on whether the user is in FLAME or on the community partitions; confirm it during setup.
+- Before writing large outputs, check the destination's quota and cleanup rule above, and tell the user if results would land somewhere that gets wiped.
+
 ## Partitions and resources
 
 **Not yet confirmed for this user** (see the note at the top). Find out with:
@@ -64,7 +81,7 @@ sinfo -s                                    # partitions and node counts
 sinfo -o '%P %l %G %c %m %D'                # partition, time limit, GPUs (gres), CPUs, memory, nodes
 sacctmgr -nP show assoc user=$USER format=account,partition,qos   # what this user may submit to
 sacctmgr -nP show qos format=name,maxwall,maxtresperuser          # QOS limits
-df -h ~ ; ls -d /scratch* /data* 2>/dev/null                      # home quota and scratch locations
+df -h ~ /project/* 2>/dev/null ; ls -ld /project/*                 # home usage and which /project dirs this user can reach
 ```
 
 Record the results here, with the user's permission:
@@ -73,7 +90,7 @@ Record the results here, with the user's permission:
 |---|---|---|---|---|
 | `<partition>` | `<n>` x `<gpu>` | `<limit>` | `<account>` | `<use>` |
 
-- Storage: home `<home path>`, scratch `<scratch path>`.
+- Project storage: `<project path>` (`/project/flame` or `/project/community`).
 - Until this is filled in, ask the user which partition and account to use; never guess.
 - Request only the GPUs the job uses, and keep CPU-only work off GPU nodes unless the user says otherwise.
 
