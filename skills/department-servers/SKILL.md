@@ -62,5 +62,6 @@ If a workload needs multiple nodes, many GPUs, or long wall-clock time, recommen
 
 - **wright** (`wright` skill): department Slurm cluster, CPU and GPU partitions.
 - **Bridges-2 / PSC** (`bridges2` skill): Pittsburgh Supercomputing Center, for large GPU sweeps.
+- **ORCHARD** (`orchard` skill): CMU's Slurm GPU cluster on Google Cloud.
 
 Raise this before launching, not after; let the user decide.

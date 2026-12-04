@@ -8,7 +8,7 @@ Skills live in `<path>/SKILL.md`; read the matching one before starting the work
 
 ## Compute
 
-- Unless specified, run all experiments on external compute (leviathans, wright or Bridges-2). If the user doesn't say which cluster, ask; never assume. Say which cluster every experiment runs on.
+- Unless specified, run all experiments on external compute (leviathans, wright, Bridges-2 or ORCHARD). If the user doesn't say which cluster, ask; never assume. Say which cluster every experiment runs on.
 - Smoke test new functionality and experiment configs locally first. If something can't run locally, smoke test it as a short GPU job if a GPU is available, otherwise smoke test on CPU.
 - Light jobs on a login/head node are OK, but submit CPU-heavy work to compute nodes where possible.
 - Run experiments from the latest default branch (`main` or `master`). Make sure the repo on external compute is synced.
